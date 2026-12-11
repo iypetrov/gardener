@@ -34,6 +34,13 @@ func Labels(prometheusName string) map[string]string {
 	return map[string]string{"prometheus": prometheusName}
 }
 
+// LabelsExternalization returns the labels required to mark a ScrapeConfig
+// for externalization. ServiceMonitors do not require these labels, as they
+// are scraped automatically. PodMonitors are out of scope.
+func LabelsExternalization() map[string]string {
+	return map[string]string{"observability.gardener.cloud/externalizable": "true"}
+}
+
 // NormalizedPodIPRelabelConfigs returns relabel configs that read the pod IP from
 // Kubernetes metadata and normalize it to the __tmp_kubernetes_pod_ip label.
 //   - IPv4 is passed through unchanged.

@@ -137,7 +137,8 @@ func CentralScrapeConfigs(namespace, clusterCASecretName string, isWorkerless, s
 		},
 		{
 			ObjectMeta: metav1.ObjectMeta{
-				Name: "prometheus-" + Label,
+				Name:   "prometheus-" + Label,
+				Labels: monitoringutils.LabelsExternalization(),
 			},
 			Spec: monitoringv1alpha1.ScrapeConfigSpec{
 				HonorLabels: new(false),
