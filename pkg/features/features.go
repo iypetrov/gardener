@@ -123,6 +123,7 @@ const (
 	// alpha: v1.155.0
 	// beta: v1.157.0
 	AllowlistSeedReferences featuregate.Feature = "AllowlistSeedReferences"
+
 	// MutableShootDomains allows changing a Shoot's external domain (`spec.dns.domain`) and makes the Seed's internal
 	// domain mutable and optional (`spec.dns.internalDomains`, `spec.dns.internalDomainEnabled`), as described in
 	// GEP-0066. The domains are migrated without downtime as part of the two-phase CA rotation. While disabled, the
@@ -131,6 +132,14 @@ const (
 	// owner: @ftl
 	// alpha: v1.155.0
 	MutableShootDomains featuregate.Feature = "MutableShootDomains"
+
+	// ReplaceEventLoggerWithOpenTelemetryCollector removes the dedicated custom
+	// `event-logger` component and instead updates the `OpenTelemetry Collector`
+	// configuration in the `Shoots` control plane to use its native `OpenTelemetry`
+	// components to watch and collect Kubernetes Events.
+	// owner: @iypetrov
+	// alpha: v1.156.0
+	ReplaceEventLoggerWithOpenTelemetryCollector featuregate.Feature = "ReplaceEventLoggerWithOpenTelemetryCollector"
 )
 
 // DefaultFeatureGate is the central feature gate map used by all gardener components.
@@ -158,23 +167,24 @@ var DefaultFeatureGate = utilfeature.DefaultMutableFeatureGate
 
 // AllFeatureGates is the list of all feature gates.
 var AllFeatureGates = map[featuregate.Feature]featuregate.FeatureSpec{
-	DefaultSeccompProfile:          {Default: false, PreRelease: featuregate.Alpha},
-	InPlaceNodeUpdates:             {Default: false, PreRelease: featuregate.Alpha},
-	IstioTLSTermination:            {Default: true, PreRelease: featuregate.Beta},
-	CloudProfileCapabilities:       {Default: true, PreRelease: featuregate.Beta},
-	DoNotCopyBackupCredentials:     {Default: true, PreRelease: featuregate.GA, LockToDefault: true},
-	OpenTelemetryCollector:         {Default: true, PreRelease: featuregate.Beta},
-	VictoriaLogsBackend:            {Default: false, PreRelease: featuregate.Alpha},
-	CustomDNSServerInNodeLocalDNS:  {Default: true, PreRelease: featuregate.GA, LockToDefault: true},
-	VPNBondingModeRoundRobin:       {Default: false, PreRelease: featuregate.Alpha},
-	PrometheusHealthChecks:         {Default: false, PreRelease: featuregate.Alpha},
-	VersionClassificationLifecycle: {Default: false, PreRelease: featuregate.Alpha},
-	RemoveVali:                     {Default: false, PreRelease: featuregate.Alpha},
-	LiveControlPlaneMigration:      {Default: false, PreRelease: featuregate.Alpha},
-	RemoveHTTPProxyLegacyPort:      {Default: true, PreRelease: featuregate.Beta},
-	StrictAuditPolicyValidation:    {Default: false, PreRelease: featuregate.Alpha},
-	AllowlistSeedReferences:        {Default: true, PreRelease: featuregate.Beta},
-	MutableShootDomains:            {Default: false, PreRelease: featuregate.Alpha},
+	DefaultSeccompProfile:                        {Default: false, PreRelease: featuregate.Alpha},
+	InPlaceNodeUpdates:                           {Default: false, PreRelease: featuregate.Alpha},
+	IstioTLSTermination:                          {Default: true, PreRelease: featuregate.Beta},
+	CloudProfileCapabilities:                     {Default: true, PreRelease: featuregate.Beta},
+	DoNotCopyBackupCredentials:                   {Default: true, PreRelease: featuregate.GA, LockToDefault: true},
+	OpenTelemetryCollector:                       {Default: true, PreRelease: featuregate.Beta},
+	VictoriaLogsBackend:                          {Default: false, PreRelease: featuregate.Alpha},
+	CustomDNSServerInNodeLocalDNS:                {Default: true, PreRelease: featuregate.GA, LockToDefault: true},
+	VPNBondingModeRoundRobin:                     {Default: false, PreRelease: featuregate.Alpha},
+	PrometheusHealthChecks:                       {Default: false, PreRelease: featuregate.Alpha},
+	VersionClassificationLifecycle:               {Default: false, PreRelease: featuregate.Alpha},
+	RemoveVali:                                   {Default: false, PreRelease: featuregate.Alpha},
+	LiveControlPlaneMigration:                    {Default: false, PreRelease: featuregate.Alpha},
+	RemoveHTTPProxyLegacyPort:                    {Default: true, PreRelease: featuregate.Beta},
+	StrictAuditPolicyValidation:                  {Default: false, PreRelease: featuregate.Alpha},
+	AllowlistSeedReferences:                      {Default: true, PreRelease: featuregate.Beta},
+	MutableShootDomains:                          {Default: false, PreRelease: featuregate.Alpha},
+	ReplaceEventLoggerWithOpenTelemetryCollector: {Default: false, PreRelease: featuregate.Alpha},
 }
 
 // GetFeatures returns a feature gate map with the respective specifications. Non-existing feature gates are ignored.
