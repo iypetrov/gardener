@@ -161,6 +161,7 @@ var _ = Describe("Logging", func() {
 			DeferCleanup(test.WithFeatureGate(features.DefaultFeatureGate, features.OpenTelemetryCollector, false))
 			DeferCleanup(test.WithFeatureGate(features.DefaultFeatureGate, features.VictoriaLogsBackend, false))
 			DeferCleanup(test.WithFeatureGate(features.DefaultFeatureGate, features.RemoveVali, false))
+			DeferCleanup(test.WithFeatureGate(features.DefaultFeatureGate, features.ReplaceEventLoggerWithOpenTelemetryCollector, false))
 		})
 
 		It("should successfully delete the logging stack when shoot is with testing purpose", func() {

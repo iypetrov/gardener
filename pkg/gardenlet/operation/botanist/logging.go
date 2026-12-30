@@ -49,8 +49,10 @@ func (b *Botanist) DeployLogging(ctx context.Context) error {
 		return err
 	}
 
-	if err := b.deployEventLogger(ctx, grmIsPresent); err != nil {
-		return err
+	if !features.DefaultFeatureGate.Enabled(features.ReplaceEventLoggerWithOpenTelemetryCollector) {
+		if err := b.deployEventLogger(ctx, grmIsPresent); err != nil {
+			return err
+		}
 	}
 
 	return nil

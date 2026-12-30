@@ -97,6 +97,9 @@ type Values struct {
 	VictoriaLogsBackend bool
 	// RemoveVali indicates whether Vali should be removed from the pipeline.
 	RemoveVali bool
+	// ReplaceEventLoggerWithOpenTelemetryCollector indicates whether we should
+	// scrape Kubernetes Events via event-logger or via OpenTelemetryCollector.
+	ReplaceEventLoggerWithOpenTelemetryCollector bool
 }
 
 type otelCollector struct {
