@@ -18,29 +18,29 @@ The following tables are a summary of the feature gates that you can set on diff
 
 ## Feature Gates for Alpha or Beta Features
 
-| Feature                                      | Default   | Stage     | Since     | Until     |
-| -------------------------------------------- | --------- | --------- | --------- | --------- |
-| DefaultSeccompProfile                        | `false`   | `Alpha`   | `1.54`    |           |
-| InPlaceNodeUpdates                           | `false`   | `Alpha`   | `1.113`   |           |
-| IstioTLSTermination                          | `false`   | `Alpha`   | `1.114`   | `1.143`   |
-| IstioTLSTermination                          | `true`    | `Beta`    | `1.144`   |           |
-| CloudProfileCapabilities                     | `false`   | `Alpha`   | `1.117`   | `1.145`   |
-| CloudProfileCapabilities                     | `true`    | `Beta`    | `1.146`   |           |
-| OpenTelemetryCollector                       | `false`   | `Alpha`   | `1.124`   | `1.135`   |
-| OpenTelemetryCollector                       | `true`    | `Beta`    | `1.136`   |           |
-| VictoriaLogsBackend                          | `false`   | `Alpha`   | `1.137`   |           |
-| VPNBondingModeRoundRobin                     | `false`   | `Alpha`   | `1.135`   |           |
-| PrometheusHealthChecks                       | `false`   | `Alpha`   | `1.135`   |           |
-| RemoveVali                                   | `false`   | `Alpha`   | `1.140`   |           |
-| VersionClassificationLifecycle               | `false`   | `Alpha`   | `1.137`   |           |
-| LiveControlPlaneMigration                    | `false`   | `Alpha`   | `1.142`   |           |
-| RemoveHTTPProxyLegacyPort                    | `false`   | `Alpha`   | `1.148`   | `1.153`   |
-| RemoveHTTPProxyLegacyPort                    | `true`    | `Beta`    | `1.154`   |           |
-| StrictAuditPolicyValidation                  | `false`   | `Alpha`   | `1.152`   |           |
-| AllowlistSeedReferences                      | `false`   | `Alpha`   | `1.155`   | `1.156`   |
-| AllowlistSeedReferences                      | `true`    | `Beta`    | `1.157`   |           |
-| MutableShootDomains                          | `false`   | `Alpha`   | `1.155`   |           |
-| ReplaceEventLoggerWithOpenTelemetryCollector | `false`   | `Alpha`   | `1.156`   |           |
+| Feature                                      | Default | Stage   | Since   | Until   |
+|----------------------------------------------|---------|---------|---------|---------|
+| DefaultSeccompProfile                        | `false` | `Alpha` | `1.54`  |         |
+| InPlaceNodeUpdates                           | `false` | `Alpha` | `1.113` |         |
+| IstioTLSTermination                          | `false` | `Alpha` | `1.114` | `1.143` |
+| IstioTLSTermination                          | `true`  | `Beta`  | `1.144` |         |
+| CloudProfileCapabilities                     | `false` | `Alpha` | `1.117` | `1.145` |
+| CloudProfileCapabilities                     | `true`  | `Beta`  | `1.146` |         |
+| OpenTelemetryCollector                       | `false` | `Alpha` | `1.124` | `1.135` |
+| OpenTelemetryCollector                       | `true`  | `Beta`  | `1.136` |         |
+| VictoriaLogsBackend                          | `false` | `Alpha` | `1.137` |         |
+| VPNBondingModeRoundRobin                     | `false` | `Alpha` | `1.135` |         |
+| PrometheusHealthChecks                       | `false` | `Alpha` | `1.135` |         |
+| RemoveVali                                   | `false` | `Alpha` | `1.140` |         |
+| VersionClassificationLifecycle               | `false` | `Alpha` | `1.137` |         |
+| LiveControlPlaneMigration                    | `false` | `Alpha` | `1.142` |         |
+| RemoveHTTPProxyLegacyPort                    | `false` | `Alpha` | `1.148` | `1.153` |
+| RemoveHTTPProxyLegacyPort                    | `true`  | `Beta`  | `1.154` |         |
+| StrictAuditPolicyValidation                  | `false` | `Alpha` | `1.152` |         |
+| AllowlistSeedReferences                      | `false` | `Alpha` | `1.155` | `1.156` |
+| AllowlistSeedReferences                      | `true`  | `Beta`  | `1.157` |         |
+| MutableShootDomains                          | `false` | `Alpha` | `1.155` |         |
+| ReplaceEventLoggerWithOpenTelemetryCollector | `false` | `Alpha` | `1.156` |         |
 
 ## Feature Gates for Graduated or Deprecated Features
 

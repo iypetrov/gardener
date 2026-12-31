@@ -51,6 +51,10 @@ const (
 	vpaName                    = "opentelemetry-collector"
 	openTelemetryCollectorName = "gardener-opentelemetry-collector"
 
+	// eventsRoleName is the name of the Role/RoleBinding granting the collector read access to Events in the
+	// seed control plane namespace. Used by the k8sobjects receiver.
+	eventsRoleName = "gardener.cloud:logging:opentelemetry-collector:events"
+
 	kubeRBACProxyName = "rbac-proxy"
 
 	tlsMountPath             = "/tls"
@@ -231,6 +235,13 @@ func (o *otelCollector) Deploy(ctx context.Context) error {
 	seedObjects = append(seedObjects, o.serviceMonitor())
 	seedObjects = append(seedObjects, o.serviceAccount())
 	seedObjects = append(seedObjects, o.vpa())
+
+	// When the ReplaceEventLoggerWithOpenTelemetryCollector feature gate is enabled, the collector's k8sobjects
+	// receiver needs read access to Events in its own (seed control plane) namespace.
+	if o.values.ReplaceEventLoggerWithOpenTelemetryCollector {
+		role, roleBinding := o.getEventsRBAC()
+		seedObjects = append(seedObjects, role, roleBinding)
+	}
 
 	seedRegistry := managedresources.NewRegistry(kubernetes.SeedScheme, kubernetes.SeedCodec, kubernetes.SeedSerializer)
 	serializedResources, err := seedRegistry.AddAllAndSerialize(seedObjects...)
@@ -658,6 +669,66 @@ func (o *otelCollector) openTelemetryCollector(namespace, lokiEndpoint, genericT
 		}
 	}
 
+	// When the ReplaceEventLoggerWithOpenTelemetryCollector feature gate is enabled, Kubernetes Events are collected
+	// via the OpenTelemetry Collector's native k8sobjects receiver instead of the dedicated event-logger component.
+	if o.values.ReplaceEventLoggerWithOpenTelemetryCollector {
+		// Watch core/v1 Events in the shoot's control plane namespace on the seed (runtime) apiserver.
+		// The receiver authenticates with the collector's ServiceAccount token, which is granted access
+		// via the seed-local Role/RoleBinding created in Deploy.
+		obj.Spec.Config.Receivers.Object["k8sobjects"] = map[string]any{
+			"auth_type": "serviceAccount",
+			"objects": []any{
+				map[string]any{
+					"name":       "events",
+					"mode":       "watch",
+					"group":      "",
+					"namespaces": []any{o.namespace},
+				},
+			},
+		}
+
+		// Stamp the `job` resource attribute so Events land in a recognizable logging stream, matching the
+		// `job=event-logging` label the legacy event-logger used. `job` is already part of the vali/victorialogs
+		// stream labels (see resource/vali's `loki.resource.labels` and victorialogs' `VL-Stream-Fields`).
+		obj.Spec.Config.Processors.Object["resource/events"] = map[string]any{
+			"attributes": []any{
+				map[string]any{
+					"key":    "job",
+					"value":  "event-logging",
+					"action": "upsert",
+				},
+			},
+		}
+
+		eventsExporters := []string{}
+		if !o.values.RemoveVali {
+			eventsExporters = append(eventsExporters, "loki", "debug/logs")
+		}
+		if o.values.VictoriaLogsBackend {
+			eventsExporters = append(eventsExporters, "otlphttp/victorialogs")
+		}
+		if len(eventsExporters) == 0 {
+			// No backend is configured; the `nop` exporter has already been added above.
+			eventsExporters = []string{"nop"}
+		}
+
+		obj.Spec.Config.Service.Pipelines["logs/events"] = &otelv1beta1.Pipeline{
+			Receivers: []string{
+				"k8sobjects",
+			},
+			Processors: []string{
+				"memory_limiter",
+				"resource/events",
+				"batch",
+			},
+			Exporters: eventsExporters,
+		}
+
+		// The k8sobjects receiver watches Events on the seed (runtime) apiserver, so the collector pod must be
+		// allowed to reach it.
+		metav1.SetMetaDataLabel(&obj.ObjectMeta, v1beta1constants.LabelNetworkPolicyToRuntimeAPIServer, v1beta1constants.LabelNetworkPolicyAllowed)
+	}
+
 	if o.values.WithRBACProxy {
 		obj.Spec.Ports = append(obj.Spec.Ports, otelv1beta1.PortsSpec{
 			ServicePort: corev1.ServicePort{
@@ -967,6 +1038,46 @@ func (o *otelCollector) getLoggingAgentClusterRoleBinding(serviceAccountName, cl
 			Namespace: metav1.NamespaceSystem,
 		}},
 	}
+}
+
+// getEventsRBAC returns a namespaced Role and RoleBinding granting the collector's ServiceAccount read access to
+// Kubernetes Events in its own (seed control plane) namespace. It is used by the k8sobjects receiver when the
+// ReplaceEventLoggerWithOpenTelemetryCollector feature gate is enabled.
+func (o *otelCollector) getEventsRBAC() (*rbacv1.Role, *rbacv1.RoleBinding) {
+	role := &rbacv1.Role{
+		ObjectMeta: metav1.ObjectMeta{
+			Name:      eventsRoleName,
+			Namespace: o.namespace,
+			Labels:    getLabels(),
+		},
+		Rules: []rbacv1.PolicyRule{
+			{
+				APIGroups: []string{""},
+				Resources: []string{"events"},
+				Verbs:     []string{"get", "list", "watch"},
+			},
+		},
+	}
+
+	roleBinding := &rbacv1.RoleBinding{
+		ObjectMeta: metav1.ObjectMeta{
+			Name:      eventsRoleName,
+			Namespace: o.namespace,
+			Labels:    getLabels(),
+		},
+		RoleRef: rbacv1.RoleRef{
+			APIGroup: rbacv1.GroupName,
+			Kind:     "Role",
+			Name:     role.Name,
+		},
+		Subjects: []rbacv1.Subject{{
+			Kind:      rbacv1.ServiceAccountKind,
+			Name:      collectorconstants.ServiceAccountName,
+			Namespace: o.namespace,
+		}},
+	}
+
+	return role, roleBinding
 }
 
 func (o *otelCollector) getPrometheusLabel() string {

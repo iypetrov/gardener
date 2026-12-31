@@ -847,6 +847,63 @@ var _ = Describe("OpenTelemetry Collector", func() {
 			))
 		})
 
+		It("should add the logs/events pipeline and seed RBAC when ReplaceEventLoggerWithOpenTelemetryCollector is enabled", func() {
+			values.ReplaceEventLoggerWithOpenTelemetryCollector = true
+			component = New(c, namespace, fakeSecretManager, values)
+
+			Expect(component.Deploy(ctx)).To(Succeed())
+			Expect(c.Get(ctx, client.ObjectKeyFromObject(customResourcesManagedResource), customResourcesManagedResource)).To(Succeed())
+
+			tlsSecret := &corev1.Secret{
+				ObjectMeta: metav1.ObjectMeta{
+					Name:      "logging-tls",
+					Namespace: namespace,
+				},
+			}
+			Expect(c.Get(ctx, client.ObjectKeyFromObject(tlsSecret), tlsSecret)).To(Succeed())
+
+			openTelemetryCollector.Spec.Config.Receivers.Object["k8sobjects"] = map[string]any{
+				"auth_type": "serviceAccount",
+				"objects": []any{
+					map[string]any{
+						"name":       "events",
+						"mode":       "watch",
+						"group":      "",
+						"namespaces": []any{namespace},
+					},
+				},
+			}
+			openTelemetryCollector.Spec.Config.Processors.Object["resource/events"] = map[string]any{
+				"attributes": []any{
+					map[string]any{
+						"key":    "job",
+						"value":  "event-logging",
+						"action": "upsert",
+					},
+				},
+			}
+			openTelemetryCollector.Spec.Config.Service.Pipelines["logs/events"] = &otelv1beta1.Pipeline{
+				Receivers:  []string{"k8sobjects"},
+				Processors: []string{"memory_limiter", "resource/events", "batch"},
+				Exporters:  []string{"loki", "debug/logs"},
+			}
+			metav1.SetMetaDataLabel(&openTelemetryCollector.ObjectMeta, "networking.gardener.cloud/to-runtime-apiserver", "allowed")
+
+			Expect(customResourcesManagedResource).To(consistOf(
+				openTelemetryCollector,
+				getGateway(),
+				getVirtualService(),
+				getDestinationRule(),
+				getTLSSecret(tlsSecret),
+				getCaBundleSecret(),
+				vpa,
+				serviceMonitor,
+				serviceAccount,
+				getEventsRole(),
+				getEventsRoleBinding(),
+			))
+		})
+
 		It("should create kubeRBACProxy with insecure listen and no tls volumes when TLS secret is not installed", func() {
 			values.ClusterType = "seed"
 			values.ShootNodeLoggingEnabled = false
@@ -1204,6 +1261,43 @@ func getCaBundleSecret() *corev1.Secret {
 		Data: map[string][]byte{
 			"cacert": []byte("ca-bundle"),
 		},
+	}
+}
+
+func getEventsRole() *rbacv1.Role {
+	return &rbacv1.Role{
+		ObjectMeta: metav1.ObjectMeta{
+			Name:      "gardener.cloud:logging:opentelemetry-collector:events",
+			Namespace: namespace,
+			Labels:    getLabels(),
+		},
+		Rules: []rbacv1.PolicyRule{
+			{
+				APIGroups: []string{""},
+				Resources: []string{"events"},
+				Verbs:     []string{"get", "list", "watch"},
+			},
+		},
+	}
+}
+
+func getEventsRoleBinding() *rbacv1.RoleBinding {
+	return &rbacv1.RoleBinding{
+		ObjectMeta: metav1.ObjectMeta{
+			Name:      "gardener.cloud:logging:opentelemetry-collector:events",
+			Namespace: namespace,
+			Labels:    getLabels(),
+		},
+		RoleRef: rbacv1.RoleRef{
+			APIGroup: "rbac.authorization.k8s.io",
+			Kind:     "Role",
+			Name:     "gardener.cloud:logging:opentelemetry-collector:events",
+		},
+		Subjects: []rbacv1.Subject{{
+			Kind:      "ServiceAccount",
+			Name:      "opentelemetry-collector",
+			Namespace: namespace,
+		}},
 	}
 }
 

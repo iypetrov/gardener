@@ -897,8 +897,11 @@ func (r *Reconciler) newFluentCustomResources(seedIsGarden bool) (deployer compo
 	if !seedIsGarden {
 		centralLoggingConfigurations = append(centralLoggingConfigurations, logging.GardenCentralLoggingConfigurations...)
 	}
-	if gardenlethelper.IsEventLoggingEnabled(&r.Config) {
-		centralLoggingConfigurations = append(centralLoggingConfigurations, eventlogger.CentralLoggingConfiguration)
+
+	if !features.DefaultFeatureGate.Enabled(features.ReplaceEventLoggerWithOpenTelemetryCollector) {
+		if gardenlethelper.IsEventLoggingEnabled(&r.Config) {
+			centralLoggingConfigurations = append(centralLoggingConfigurations, eventlogger.CentralLoggingConfiguration)
+		}
 	}
 
 	customResourcesLabels := map[string]string{v1beta1constants.LabelKeyCustomLoggingResource: v1beta1constants.LabelValueCustomLoggingResource}

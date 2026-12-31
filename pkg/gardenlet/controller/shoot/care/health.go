@@ -551,7 +551,11 @@ func (h *Health) checkObservabilityComponents(
 		if exitCondition, err := h.healthChecker.CheckLoggingControlPlane(
 			ctx,
 			h.shoot.ControlPlaneNamespace,
-			gardenlethelper.IsEventLoggingEnabled(h.gardenletConfiguration),
+			// When the ReplaceEventLoggerWithOpenTelemetryCollector feature gate is enabled, the dedicated event-logger
+			// Deployment is no longer deployed (Kubernetes Events are collected via the OpenTelemetry Collector), so its
+			// presence must not be required by the health check.
+			gardenlethelper.IsEventLoggingEnabled(h.gardenletConfiguration) &&
+				!features.DefaultFeatureGate.Enabled(features.ReplaceEventLoggerWithOpenTelemetryCollector),
 			condition,
 		); err != nil || exitCondition != nil {
 			return exitCondition, err

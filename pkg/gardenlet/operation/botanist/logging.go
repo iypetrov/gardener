@@ -49,10 +49,8 @@ func (b *Botanist) DeployLogging(ctx context.Context) error {
 		return err
 	}
 
-	if !features.DefaultFeatureGate.Enabled(features.ReplaceEventLoggerWithOpenTelemetryCollector) {
-		if err := b.deployEventLogger(ctx, grmIsPresent); err != nil {
-			return err
-		}
+	if err := b.deployEventLogger(ctx, grmIsPresent); err != nil {
+		return err
 	}
 
 	return nil
@@ -144,6 +142,12 @@ func (b *Botanist) isShootNodeLoggingEnabled() bool {
 }
 
 func (b *Botanist) isShootEventLoggerEnabled() bool {
+	// When the ReplaceEventLoggerWithOpenTelemetryCollector feature gate is enabled, Kubernetes Events are
+	// collected via the OpenTelemetry Collector's k8sobjects receiver instead of the dedicated event-logger.
+	// Treat the event-logger as disabled so that any previously deployed event-logger is cleaned up.
+	if features.DefaultFeatureGate.Enabled(features.ReplaceEventLoggerWithOpenTelemetryCollector) {
+		return false
+	}
 	return b.Shoot != nil && b.Shoot.IsShootControlPlaneLoggingEnabled(b.Config) && gardenlethelper.IsEventLoggingEnabled(b.Config)
 }
 
@@ -237,6 +241,7 @@ func (b *Botanist) DefaultOtelCollector() (collector.Interface, error) {
 			IstioIngressGatewayNamespace: istioNamespace,
 			VictoriaLogsBackend:          gardenlethelper.IsVictoriaLogsEnabled(b.Config) && features.DefaultFeatureGate.Enabled(features.VictoriaLogsBackend),
 			RemoveVali:                   !gardenlethelper.IsValiEnabled(b.Config) || features.DefaultFeatureGate.Enabled(features.RemoveVali),
+			ReplaceEventLoggerWithOpenTelemetryCollector: features.DefaultFeatureGate.Enabled(features.ReplaceEventLoggerWithOpenTelemetryCollector),
 		},
 	), nil
 }
